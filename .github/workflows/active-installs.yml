@@ -1,0 +1,19 @@
+name: Active installs
+on:
+  schedule: [{ cron: '10 0 * * *' }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases" > /tmp/releases.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch origin stats; then git worktree add /tmp/stats -B stats FETCH_HEAD; else git worktree add --orphan -b stats /tmp/stats; fi
+          node scripts/active-installs.mjs /tmp/releases.json /tmp/stats
+          cd /tmp/stats && git add -A && { git diff --cached --quiet || git commit -m 'Update active installs'; } && git push origin stats

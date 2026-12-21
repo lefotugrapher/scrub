@@ -16,12 +16,12 @@ Chrome / Comet / any Chromium browser extension (Manifest V3). Personal tool, no
 
 Photos are from the demo feed in this repo, not real accounts. `test/readme-photos.mjs` retakes them.
 
-## Install (Comet)
+## Install
 
-1. Open `comet://extensions` (or `chrome://extensions`).
-2. Turn on **Developer mode**.
-3. **Load unpacked** and pick the `extension` folder in this directory.
-4. Reload any open instagram.com tab.
+**[Open the install guide](https://lefotugrapher.github.io/scrub/)**: download, turn on Developer mode, drag the folder in.
+Works in Chrome, Comet, Edge, Brave and other Chromium browsers. Scrub says when a new version is out.
+
+From source: load the `extension` folder with **Load unpacked** on `chrome://extensions`.
 
 ## What it does
 
@@ -64,7 +64,18 @@ Stories, and the preview tiles on explore, search and profile grids, are left al
 the JSON embedded in the page). Nothing extra is requested for those. If a post's caption never came through, it asks
 Instagram's own `/api/v1/media/<id>/info/` endpoint, same-origin with your session, at most one request per second, and
 backs off for 10 minutes on a 401/403/429. Turn that off with "Look up missing dates & captions".
-Nothing is sent anywhere except instagram.com. There is no analytics and no network access outside it.
+The only other requests go to GitHub, at most once a day each, and either can be turned off in the settings:
+
+- the newest version number ("Tell me about new versions");
+- a tiny file, `active.txt`, whose public download total is how active installs are counted ("Count me as an active
+  user"). No id, account, version or anything about you is sent. As with any website, GitHub sees the request's IP address;
+  this project only ever sees the total. The daily figures are on the `stats` branch.
+
+## Release
+
+1. Raise `version` in `extension/manifest.json` and push.
+2. `scripts/package.sh`
+3. `gh release create v<version> dist/scrub.zip dist/active.txt` (the tag must be `v` plus that version; keep both file names).
 
 ## Develop / test
 
@@ -73,7 +84,7 @@ node demo/server.mjs                # fake Instagram feed on http://localhost:76
 PLAYWRIGHT_CORE=/path/to/playwright-core node test/run.mjs   # drives the real unpacked extension in Chrome for Testing
 ```
 
-`test/run.mjs` serves the fake feed as `https://www.instagram.com/` so the manifest's match patterns apply (101 checks, three parts in parallel;
+`test/run.mjs` serves the fake feed as `https://www.instagram.com/` so the manifest's match patterns apply (119 checks, four parts in parallel;
 `node test/run.mjs 3` runs one part).
 `test/real-mute-probe.mjs` checks mute and bar placement on a real public post, logged out.
 `test/real-site-smoke.mjs` loads the real instagram.com login page with the extension to confirm the hook breaks nothing.

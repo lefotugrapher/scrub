@@ -1,6 +1,6 @@
 const DEFAULTS = {
   controls: true, info: true, infoMode: 'auto', infoShow: 'always', infoMin: false, skip: 10, keys: true,
-  rememberSpeed: true, rememberVolume: true, autoUnmute: false, autoNext: false, hideSponsored: true, quality: 'auto', dislike: true, lookups: true,
+  rememberSpeed: true, rememberVolume: true, autoUnmute: false, autoNext: false, hideSponsored: true, quality: 'auto', dislike: true, updates: true, count: true, lookups: true,
 };
 const area = chrome.storage.sync;
 
@@ -40,4 +40,14 @@ document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click',
       copy.hidden = false; copy.onclick = () => navigator.clipboard.writeText(JSON.stringify(r, null, 1)).then(() => { copy.textContent = 'Copied'; });
     });
   });
+})();
+
+// Newer version on GitHub? Unpacked extensions re-read their folder on reload, so the last step is one button.
+(function () {
+  const box = document.getElementById('update'); if (!chrome.runtime || !chrome.runtime.sendMessage) return;
+  chrome.runtime.sendMessage({ scrub: 'update-check' }, (r) => {
+    void chrome.runtime.lastError; if (!r || !r.version) return;
+    document.getElementById('updateText').textContent = `Version ${r.version} is out. You have ${r.mine}.`; box.hidden = false;
+  });
+  document.getElementById('reload').addEventListener('click', () => chrome.runtime.reload());
 })();

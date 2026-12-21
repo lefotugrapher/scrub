@@ -26,3 +26,8 @@ kbd { background: var(--card); border: 1px solid var(--line); border-radius: 5px
 .status.good { color: var(--fg); border-color: #3aa46a; }
 .status.bad { color: var(--fg); border-color: #d9534f; }
 .status button { margin-top: 5px; border: 1px solid var(--line); background: transparent; border-radius: 7px; padding: 3px 8px; font-size: 11px; }
+.update { color: var(--fg); border-color: var(--accent); }
+.update[hidden] { display: none; }
+.update ol { margin: 4px 0 0; padding-left: 18px; }
+.update a { color: inherit; font-weight: 600; }
+.update button { margin: 2px 0 0; }

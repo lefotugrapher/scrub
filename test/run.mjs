@@ -9,10 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { chromium, CHROME, ROOT } from './lib.mjs';
 import { start, stats } from '../demo/server.mjs';
 
-// No argument: run the three independent parts side by side, each with its own browser, profile and server.
+// No argument: run the four independent parts side by side, each with its own browser, profile and server.
 const PART = process.argv[2];
 if (!PART) {
-  const runs = await Promise.all(['1', '2', '3'].map((n) => new Promise((done) => {
+  const runs = await Promise.all(['1', '2', '3', '4'].map((n) => new Promise((done) => {
     const c = spawn(process.execPath, [fileURLToPath(import.meta.url), n]); let o = '';
     c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('close', (code) => done({ n, o, code }));
   })));
@@ -329,6 +329,8 @@ check('side panel over the card: card hides', !dr.includes('.info'), JSON.string
 await drawer(null); await sleep(600); dr = await drawn();
 check('panel closed: bar and card come back', dr.includes('.ctl') && dr.includes('.info'), JSON.stringify(dr));
 
+}
+if (PART === '4') {
 // ---------- 8i. video quality: the page hook trims Instagram's list of versions before its player reads it
 const rep = (label, w, kb, codecs = 'avc1.4d401f') => `<Representation id="${label}" bandwidth="${kb}000" codecs="${codecs}" mimeType="video/mp4" width="${w}" height="${w * 2}" FBQualityLabel="${label}p"><BaseURL>https://x/${label}.mp4</BaseURL></Representation>`;
 const mpd = `<MPD><Period><AdaptationSet contentType="video">${rep(240, 720, 200)}${rep(480, 720, 500)}${rep(720, 720, 1100)}${rep(1080, 1080, 3000)}</AdaptationSet><AdaptationSet contentType="video">${rep(2160, 2160, 9000, 'nope.1')}</AdaptationSet><AdaptationSet contentType="audio"><Representation id="a" bandwidth="64000" mimeType="audio/mp4" codecs="mp4a.40.2"></Representation></AdaptationSet></Period></MPD>`;
@@ -378,6 +380,46 @@ const grid = await ex.evaluate(() => ({ tiles: document.querySelectorAll('a vide
 check('explore grid: no bars on the tiles', grid.tiles === 12 && grid.hosts === 0, JSON.stringify(grid));
 check('explore grid: previews are not sped up', grid.rates.length === 1 && grid.rates[0] === 1, JSON.stringify(grid));
 await ex.screenshot({ path: path.join(SHOTS, '13-explore-grid.png') }); await ex.close(); await setCfg({ speed: 1 });
+
+// ---------- 8k. update check (GitHub is faked inside the service worker)
+const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', { timeout: 5000 });
+const fake = (body, status = 200) => sw.evaluate(([body, status]) => { self.__asked = []; self.fetch = async (u) => { self.__asked.push(String(u)); if (status === 0) throw new Error('offline'); return new Response(JSON.stringify(body), { status }); }; }, [body, status]);
+const ask = (force) => sw.evaluate(async (f) => ({ ...(await checkForUpdate(f)), badge: await chrome.action.getBadgeText({}), asked: self.__asked }), force);
+const mine = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'))).version;
+await fake({ tag_name: 'v' + mine }); let up = await ask(true);
+check('update check: same version, nothing shown', up.version === null && up.badge === '' && up.asked.filter((u) => u.includes('api.github')).length === 1, JSON.stringify(up));
+await fake({ tag_name: 'v1.0.9' }); check('older release is not an update', (await ask(true)).version === null);
+await fake({ message: 'Not Found' }, 404); check('GitHub 404: quiet', (await ask(true)).version === null);
+await fake({}, 0); check('offline: quiet', (await ask(true)).version === null);
+await fake({ tag_name: 'v9.0.0<img>' }); check('odd release names are ignored', (await ask(true)).version === null);
+await fake({ tag_name: 'v9.10.0' }); up = await ask(true);
+check('new version: found, badge on the icon', up.version === '9.10.0' && up.badge === 'NEW', JSON.stringify(up));
+await fake({ tag_name: 'v9.10.0' }); up = await ask(false);
+check('asked at most once a day', up.asked.length === 0 && up.version === '9.10.0', JSON.stringify(up));
+const up1 = await ctx.newPage(); await up1.goto('https://www.instagram.com/'); await sleep(1500);
+const note = () => up1.evaluate(() => { const e = document.querySelector('[data-scrub-update]'); return e && { text: e.shadowRoot.querySelector('.upd').textContent, href: e.shadowRoot.querySelector('a').href }; });
+let nt = await note(); check('Instagram shows one update notice with the guide link', !!nt && nt.text.includes('9.10.0') && nt.href === 'https://lefotugrapher.github.io/scrub/#update', JSON.stringify(nt));
+await up1.screenshot({ path: path.join(SHOTS, '14-update.png') });
+await up1.evaluate(() => document.querySelector('[data-scrub-update]').shadowRoot.querySelector('button').click()); await sleep(300); await up1.reload(); await sleep(1500);
+check('skipping a version keeps it quiet', (await note()) === null); await up1.close();
+await settings.reload(); await sleep(400); check('popup shows the update steps', await settings.evaluate(() => !document.getElementById('update').hidden && document.getElementById('updateText').textContent.includes('9.10.0')));
+await settings.setViewportSize({ width: 320, height: 1000 }); await settings.screenshot({ path: path.join(SHOTS, '15-popup-update.png') });
+// anonymous count: one plain request a day, and only if allowed
+const uncount = () => sw.evaluate(async () => { const { update } = await chrome.storage.local.get('update'); delete update.counted; await chrome.storage.local.set({ update }); });
+const pings = (r) => r.asked.filter((u) => u.includes('active.txt'));
+await uncount(); await fake({ tag_name: 'v1.0.0' });
+const many = await sw.evaluate(async () => { await Promise.all([checkForUpdate(true), checkForUpdate(false), checkForUpdate(true)]); return { asked: self.__asked }; });
+check('active count: once a day even with several tabs', pings(many).length === 1, JSON.stringify(many));
+check('active count: the address carries nothing about the person', pings(many)[0] === 'https://github.com/lefotugrapher/scrub/releases/latest/download/active.txt', String(pings(many)));
+await uncount(); await setCfg({ count: false }); await fake({ tag_name: 'v1.0.0' }); check('active count: off means no request', pings(await ask(true)).length === 0); await setCfg({ count: true });
+const { total, addDay, chart } = await import('../scripts/active-installs.mjs');
+const rel = (n) => [{ assets: [{ name: 'active.txt', download_count: n }, { name: 'scrub.zip', download_count: 99 }] }, { assets: [{ name: 'active.txt', download_count: 5 }] }];
+let hist = addDay([], '2026-12-21', total(rel(10))); hist = addDay(hist, '2026-12-22', total(rel(22))); hist = addDay(hist, '2026-12-22', total(rel(27)));
+check('daily figure is the change in the total, across releases, safe to rerun', hist.length === 2 && hist[1].active === 17, JSON.stringify(hist));
+check('chart is valid', await page.evaluate((x) => !new DOMParser().parseFromString(x, 'image/svg+xml').querySelector('parsererror'), chart(hist)));
+await uncount(); await sw.evaluate(async () => { const { update } = await chrome.storage.local.get('update'); update.counted = new Date().toISOString().slice(0, 10); await chrome.storage.local.set({ update }); });
+await setCfg({ updates: false }); await fake({ tag_name: 'v9.11.0' }); up = await ask(true);
+check('turned off: GitHub is never asked', up.asked.length === 0 && up.version === null && up.badge === '', JSON.stringify(up)); await setCfg({ updates: true });
 
 // ---------- 9. stories are left alone
 const st = await ctx.newPage();

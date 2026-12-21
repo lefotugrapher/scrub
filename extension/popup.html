@@ -11,6 +11,11 @@
     <span class="sub" id="ver">for Instagram</span>
   </header>
 
+  <section class="status update" id="update" hidden>
+    <b id="updateText"></b>
+    <ol><li><a href="https://lefotugrapher.github.io/scrub/#update" target="_blank" rel="noopener noreferrer">Download it</a> and unzip</li><li>Replace your old scrub folder with the new one</li><li><button id="reload">Reload Scrub</button> then refresh Instagram</li></ol>
+  </section>
+
   <section class="status" id="status"><span id="statusText">Checking this tab…</span> <button id="copyDiag" hidden>Copy details</button></section>
 
   <section class="rows">
@@ -58,6 +63,8 @@
     <label class="row"><span>Auto-next when a video loops</span><input type="checkbox" data-key="autoNext"><i></i></label>
     <label class="row"><span>Dislike button <small>tells Instagram "Not interested"</small></span><input type="checkbox" data-key="dislike"><i></i></label>
     <label class="row"><span>Block ads in the feed</span><input type="checkbox" data-key="hideSponsored"><i></i></label>
+    <label class="row"><span>Tell me about new versions <small>asks GitHub once a day</small></span><input type="checkbox" data-key="updates"><i></i></label>
+    <label class="row"><span>Count me as an active user <small>anonymous, adds 1 to a daily total</small></span><input type="checkbox" data-key="count"><i></i></label>
     <label class="row"><span>Look up missing dates &amp; captions <small>asks Instagram, max 1/sec</small></span><input type="checkbox" data-key="lookups"><i></i></label>
   </section>
 

@@ -2,3 +2,4 @@
 node_modules/
 test/shots/
 test/last-run.txt
+dist/

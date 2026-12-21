@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Scrub for Instagram</title>
+<meta name="description" content="Seek bar, speed, quality, dislike and ad blocking for Instagram in your browser. Free.">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg: #fbfaf8; --fg: #1a1917; --muted: #67635c; --line: #e2ded6; --card: #fff; --accent: #ffb23e; --on: #1c1203; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1114; --fg: #f3f1ed; --muted: #a29d95; --line: #2b2e34; --card: #181b20; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 56px 20px 80px; }
+  .top { display: flex; align-items: center; gap: 12px; font-weight: 700; } .top img { width: 36px; height: 36px; }
+  h1 { font-size: clamp(32px, 7vw, 48px); line-height: 1.08; letter-spacing: -.025em; margin: 26px 0 12px; text-wrap: balance; }
+  .lead { color: var(--muted); margin: 0 0 32px; max-width: 54ch; }
+  ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 22px 0 22px 56px; border-top: 1px solid var(--line); }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 21px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--fg); display: grid; place-items: center; font-weight: 700; font-size: 16px; }
+  h2 { font-size: 21px; line-height: 1.3; margin: 2px 0 6px; } p { margin: 0 0 12px; color: var(--muted); } p b { color: var(--fg); }
+  .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent); color: var(--on); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .btn:hover { filter: brightness(1.06); } .btn:focus-visible, a:focus-visible, .copy button:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  .copy { display: flex; max-width: 430px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .copy code { flex: 1; padding: 12px 14px; font: 15px ui-monospace, Menlo, monospace; user-select: all; } .copy button { border: 0; border-left: 1px solid var(--line); background: none; color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; padding: 0 16px; cursor: pointer; min-width: 88px; }
+  .toggle { display: flex; align-items: center; justify-content: flex-end; gap: 10px; max-width: 430px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; } .toggle i { width: 34px; height: 20px; border-radius: 99px; background: #3b7bea; position: relative; } .toggle i::after { content: ""; position: absolute; right: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  section { margin-top: 52px; } section h2 { font-size: 26px; letter-spacing: -.01em; } section li { margin-bottom: 8px; } section ol { list-style: decimal; padding-left: 22px; } section ol li { color: var(--muted); } section b { color: var(--fg); }
+  img.shot { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); margin-top: 20px; }
+  a { color: inherit; } #warn { border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px; margin: 0 0 24px; color: var(--fg); }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><img src="icon.png" alt="">Scrub for Instagram</div>
+  <h1>Install it in three steps</h1>
+  <p class="lead">Skip through videos, change speed and quality, dislike posts and block feed ads on instagram.com. Free, and it takes about a minute.</p>
+  <p id="warn" hidden></p>
+
+  <ol class="steps">
+    <li>
+      <h2>Download and unzip</h2>
+      <p>Open the zip to get a folder called <b>scrub</b>. Keep it somewhere permanent, like Documents. Scrub stops working if you delete it.</p>
+      <a class="btn" href="https://github.com/lefotugrapher/scrub/releases/latest/download/scrub.zip">Download Scrub</a>
+    </li>
+    <li>
+      <h2>Open your extensions page</h2>
+      <p>Paste this into the address bar, then turn on <b>Developer mode</b>. Browsers don't let a website open this page for you.</p>
+      <div class="copy"><code id="addr">chrome://extensions</code><button type="button" id="copy">Copy</button></div>
+      <div class="toggle" aria-hidden="true">Developer mode <i></i></div>
+    </li>
+    <li>
+      <h2>Drag the scrub folder onto that page</h2>
+      <p>Or press <b>Load unpacked</b> and choose the folder. Then open or refresh <a href="https://www.instagram.com/">Instagram</a> and hover over a video.</p>
+    </li>
+  </ol>
+  <img class="shot" src="hover-bar.png" width="1610" height="1560" alt="Scrub's control bar on a video, with the post's date and caption beside it">
+
+  <section id="update">
+    <h2>Update Scrub</h2>
+    <p>Scrub tells you when a new version is out. Your settings are kept.</p>
+    <ol>
+      <li><a href="https://github.com/lefotugrapher/scrub/releases/latest/download/scrub.zip">Download the new version</a> and unzip it.</li>
+      <li>Replace your old <b>scrub</b> folder with the new one, in the same place.</li>
+      <li>Click the Scrub icon, press <b>Reload Scrub</b>, then refresh Instagram.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <p>It works on a computer in Chrome, Comet, Edge, Brave, Arc and other Chromium browsers. It doesn't work in Safari, Firefox or on phones. Your browser may mention developer mode extensions when it starts, which is normal for anything installed this way.</p>
+    <p>Scrub talks to Instagram. Once a day it also asks GitHub for the latest version number, and downloads a tiny file there so we can count how many people use Scrub. That count is only a total: it has no name, account or ID in it. You can turn off either one in Scrub's settings. It isn't made by or connected to Instagram. <a href="https://github.com/lefotugrapher/scrub">See the code</a>.</p>
+  </section>
+</main>
+<script>
+  const ua = navigator.userAgent, brands = ((navigator.userAgentData || {}).brands || []).map((b) => b.brand).join();
+  const warn = document.getElementById('warn'), addr = document.getElementById('addr'), copy = document.getElementById('copy');
+  if (/Edge/.test(brands)) addr.textContent = 'edge://extensions'; else if (/Brave/.test(brands)) addr.textContent = 'brave://extensions'; else if (/Opera/.test(brands)) addr.textContent = 'opera://extensions';
+  const say = (t) => { warn.textContent = t; warn.hidden = false; };
+  if (/Android|iPhone|iPad|Mobile/.test(ua)) say("You're on a phone or tablet. Open this page on your computer to install Scrub."); else if (!/Chrome\//.test(ua)) say("This browser can't run Scrub. Open this page in Chrome, Comet, Edge or Brave.");
+  copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(addr.textContent); copy.textContent = 'Copied'; } catch (_) { getSelection().selectAllChildren(addr); copy.textContent = 'Press ⌘/Ctrl C'; } setTimeout(() => { copy.textContent = 'Copy'; }, 2000); });
+</script>
+</body>
+</html>

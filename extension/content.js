@@ -23,6 +23,8 @@
     autoNext: false,       // when a video loops back to 0:00, scroll to the next one
     hideSponsored: true,   // ad blocker: hide ads in the feed
     dislike: true,         // thumbs-down button that presses Instagram's "Not interested"
+    count: true,           // anonymous active-install count (background.js)
+    updates: true,         // say when a new version is out (checked by background.js)
     quality: 'auto',       // auto | best | saver (applied by injected.js)
     lookups: true,         // ask Instagram for date/caption when the feed didn't carry it
   };
@@ -396,6 +398,8 @@ svg.solid { fill: currentColor; stroke: none; }
 .dis:focus-visible { outline: 2px solid #ffb23e; } .dis[aria-pressed="true"] svg { fill: currentColor; } .dis.busy { opacity: .45; }
 .note { position: fixed; width: max-content; max-width: 250px; padding: 10px 13px; border-radius: 12px; background: rgba(14,16,20,.96); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 30px rgba(0,0,0,.45); color: #f3f5f7; font-size: 13px; line-height: 1.35; opacity: 0; visibility: hidden; transition: opacity .16s, visibility .16s; pointer-events: none; }
 .note.on { opacity: 1; visibility: visible; }
+.upd { position: fixed; left: 20px; bottom: 20px; width: 290px; display: grid; gap: 4px; padding: 14px 15px; border-radius: 14px; background: rgba(14,16,20,.97); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 34px rgba(0,0,0,.5); color: #f3f5f7; font-size: 13px; line-height: 1.4; }
+.upd b { font-size: 14px; } .upd span { color: #b6bec8; } .upd a { text-decoration: none; }
 .menu .head { padding: 4px 10px 2px; font-size: 11px; color: #9ca6b1; }
 .toast { padding: 7px 13px; border-radius: 99px; background: rgba(0,0,0,.72); color: #fff; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0; transform: translate(-50%, -50%) scale(.96); transition: opacity .18s, transform .18s; pointer-events: none; }
 .toast.on { opacity: 1; transform: translate(-50%, -50%); }
@@ -823,7 +827,22 @@ svg.solid { fill: currentColor; stroke: none; }
       showing: [...units.values()].filter((u) => u.visible && u.panel).length, posts: media.size, stories: stories(), units_detail: list.slice(0, 12), settings: S };
   }
   try { chrome.runtime.onMessage.addListener((m, _s, send) => { if (m && m.scrub === 'status') { send(status()); } }); } catch (_) {}
+  // ------------------------------------------------------------------ "a new version is out"
+  const GUIDE = 'https://lefotugrapher.github.io/scrub/';
+  function updateNotice(version) {
+    const host = h('div', { 'data-scrub-host': '', 'data-scrub-update': version }); host.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483001';
+    const root = host.attachShadow({ mode: 'open' }); if (SHEET) root.adoptedStyleSheets = [SHEET]; else root.append(h('style', { text: CSS }));
+    root.append(h('div', { class: 'upd', role: 'status' }, h('b', { text: `Scrub ${version} is out` }), h('span', { text: 'You have ' + chrome.runtime.getManifest().version + '. Updating takes a minute.' }),
+      h('div', { class: 'acts' }, h('a', { class: 'act done', href: GUIDE + '#update', target: '_blank', rel: 'noopener noreferrer', text: 'Get the update', onclick: () => host.remove() }),
+        h('button', { class: 'act', text: 'Skip this version', onclick: () => { host.remove(); LOCAL.set({ skippedVersion: version }); } }))));
+    document.body.append(host);
+  }
+  function askForUpdate() {
+    try { chrome.runtime.sendMessage({ scrub: 'update-check' }, (r) => { void chrome.runtime.lastError; if (r && r.version && r.version !== r.skipped && !document.querySelector('[data-scrub-update]')) updateNotice(r.version); }); } catch (_) {}
+  }
+
   function boot() {
+    askForUpdate();
     discover(); tick(); setInterval(tick, 250);
     window.postMessage({ __scrub: 'sync' }, location.origin);
   }

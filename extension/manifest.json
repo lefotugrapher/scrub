@@ -2,9 +2,10 @@
   "manifest_version": 3,
   "name": "Scrub — Instagram video controls & post info",
   "short_name": "Scrub",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Adds a seek bar, skip buttons and speed control to Instagram videos, and shows the post date and caption while you scroll.",
   "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
   "action": {
     "default_popup": "popup.html",
     "default_title": "Scrub",
