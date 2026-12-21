@@ -12,6 +12,11 @@ const press = (sel) => p.evaluate((s) => { const h = [...document.querySelectorA
 await art(0); await p.evaluate(() => { document.querySelector('video').currentTime = 8; }); await p.mouse.move(550, 400); await p.waitForTimeout(1200);
 await shot('hover-bar.png', { x: 295, y: 60, width: 805, height: 780 });
 await press('.btn.spd'); await p.waitForTimeout(300); await shot('speed-menu.png', { x: 295, y: 260, width: 520, height: 580 }); await press('.btn.spd');
+const inHost = (code, sel) => p.evaluate(([c, s]) => document.querySelector(`[data-scrub-host][data-code="${c}"]`).shadowRoot.querySelector(s).click(), [code, sel]);
+await p.evaluate(() => { document.querySelectorAll('article')[1].scrollIntoView({ block: 'end' }); scrollBy(0, 30); }); await p.waitForTimeout(1000);
+await inHost('DbDemoReel2', '.dis'); await p.waitForTimeout(900); await shot('dislike-following.png', { x: 295, y: 600, width: 520, height: 290 });
+await p.evaluate(() => { document.querySelectorAll('article')[0].scrollIntoView({ block: 'end' }); scrollBy(0, 30); }); await p.waitForTimeout(1000);
+await inHost('DaDemoReel1', '.dis'); await p.waitForTimeout(900); await shot('dislike.png', { x: 295, y: 600, width: 520, height: 290 });
 await p.evaluate(() => { document.querySelector('.feed').style.width = '300px'; }); await art(0); await p.mouse.move(550, 400); await p.waitForTimeout(1200); await shot('narrow.png', { x: 380, y: 130, width: 340, height: 660 });
 await p.goto(`http://localhost:${PORT}/explore/`); await p.waitForTimeout(1500); await p.mouse.move(300, 200); await p.waitForTimeout(500); await shot('explore-grid.png', { x: 110, y: 30, width: 880, height: 600 });
 await b.close(); process.exit(0);

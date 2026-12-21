@@ -22,6 +22,7 @@
     autoUnmute: false,     // start every video with sound
     autoNext: false,       // when a video loops back to 0:00, scroll to the next one
     hideSponsored: true,   // ad blocker: hide ads in the feed
+    dislike: true,         // thumbs-down button that presses Instagram's "Not interested"
     quality: 'auto',       // auto | best | saver (applied by injected.js)
     lookups: true,         // ask Instagram for date/caption when the feed didn't carry it
   };
@@ -62,6 +63,7 @@
     cam: 'M9 4 7.5 6H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-3.5L15 4zM12 9a4 4 0 1 1 0 8 4 4 0 0 1 0-8z',
     copy: 'M8 7V4h12v13h-3|M4 7h12v13H4z', link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1|M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
     pin: 'M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z',
+    down: 'M7 3.5v11|M7 14.5H4.2A1.2 1.2 0 0 1 3 13.3V4.7a1.2 1.2 0 0 1 1.2-1.2H17a2 2 0 0 1 2 1.6l1.4 7a2 2 0 0 1-2 2.4H13.5l.9 4a1.8 1.8 0 0 1-3.3 1.3L7 14.5',
     min: 'M6 12h12', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z|M12 11v5|M12 8v.01',
   };
   const fmt = (t) => { if (!isFinite(t)) return '0:00'; t = Math.max(0, Math.floor(t)); const m = Math.floor(t / 60), s = t % 60; return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`; };
@@ -168,6 +170,51 @@
       }
       if (v.muted !== want) v.muted = want; // no button on this layout
     } catch (_) {} finally { v.__scrubMuting = false; }
+  }
+
+  // ------------------------------------------------------------------ dislike
+  // Instagram has no dislike. Ours opens the post's own menu out of sight and presses "Not interested". Instagram offers
+  // that only on posts from people you do not follow. One press by the person, one press by us, never on its own.
+  const LOCAL = (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) || null;
+  let disliked = {}; // shortcode -> when
+  if (LOCAL) LOCAL.get({ disliked: {} }, (v) => { disliked = v.disliked || {}; });
+  function rememberDislike(code) {
+    disliked[code] = Date.now();
+    const keys = Object.keys(disliked); if (keys.length > 3000) for (const k of keys.sort((a, b) => disliked[a] - disliked[b]).slice(0, 500)) delete disliked[k];
+    try { LOCAL && LOCAL.set({ disliked }); } catch (_) {}
+  }
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const BTN = 'button, [role="button"], [role="menuitem"]';
+  function labelled(root, re, minSize = 0) { // the button around an icon with this label
+    for (const s of root.querySelectorAll('svg[aria-label]')) if (re.test(s.getAttribute('aria-label')) && s.getBoundingClientRect().width >= minSize) return s.closest('button, [role="button"]') || s;
+    return null;
+  }
+  const MORE = /^more( options)?$/i, LIKE = /^(like|unlike)$/i, SAVE = /^(save|remove)$/i;
+  function actionScope(u) { // the post, or on the reels page the smallest box holding this one video and its buttons
+    if (u.el.tagName !== 'VIDEO') return u.el;
+    for (let p = u.el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (p.querySelectorAll('video').length > 1) return null;
+      if (labelled(p, LIKE, 20)) return p;
+    }
+    return null;
+  }
+  let disliking = false;
+  async function notInterested(more) { // 'sent' | 'following' | 'unavailable' | 'failed'
+    const before = new Set(document.querySelectorAll('[role="dialog"], [role="menu"]'));
+    const quiet = h('style', { text: '[role="dialog"]:not(:has(article, video)), [role="menu"] { opacity: 0 !important; transition: none !important; animation: none !important; }' });
+    document.head.append(quiet);
+    const menu = () => [...document.querySelectorAll('[role="dialog"], [role="menu"]')].find((d) => !before.has(d));
+    const find = (re) => { const m = menu(); return m ? [...m.querySelectorAll(BTN)].find((b) => re.test(b.textContent.trim())) : null; };
+    try {
+      more.click();
+      let item = null;
+      for (let i = 0, settled = 0; i < 60 && !item && settled < 5; i++) { await pause(50); item = find(/^not interested$/i); if (!item && find(/^(report|copy link|unfollow)/i)) settled++; }
+      if (item) { item.click(); for (let i = 0; i < 40; i++) { await pause(50); if (!item.isConnected) return 'sent'; } return 'failed'; }
+      return !menu() ? 'failed' : find(/^unfollow$/i) ? 'following' : 'unavailable';
+    } finally {
+      if (menu()) { more.click(); for (let i = 0; i < 20 && menu(); i++) await pause(50); } // pressing "More" again closes the menu
+      quiet.remove();
+    }
   }
 
   // ------------------------------------------------------------------ per-post unit
@@ -344,6 +391,11 @@ svg.solid { fill: currentColor; stroke: none; }
 .menu button:hover { background: rgba(255,255,255,.12); } .menu button.cur { color: #ffb23e; font-weight: 700; }
 .menu button.cur::after { content: "\\2713"; }
 .menu .more { border-top: 1px solid rgba(255,255,255,.1); margin-top: 4px; padding-top: 4px; }
+.dis { position: fixed; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; opacity: 0; visibility: hidden; pointer-events: none; }
+.dis.on { opacity: 1; visibility: visible; pointer-events: auto; } .dis svg { stroke-width: 1.8; transition: transform .12s; } .dis:hover svg { opacity: .6; } .dis:active svg { transform: scale(.86); }
+.dis:focus-visible { outline: 2px solid #ffb23e; } .dis[aria-pressed="true"] svg { fill: currentColor; } .dis.busy { opacity: .45; }
+.note { position: fixed; width: max-content; max-width: 250px; padding: 10px 13px; border-radius: 12px; background: rgba(14,16,20,.96); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 30px rgba(0,0,0,.45); color: #f3f5f7; font-size: 13px; line-height: 1.35; opacity: 0; visibility: hidden; transition: opacity .16s, visibility .16s; pointer-events: none; }
+.note.on { opacity: 1; visibility: visible; }
 .menu .head { padding: 4px 10px 2px; font-size: 11px; color: #9ca6b1; }
 .toast { padding: 7px 13px; border-radius: 99px; background: rgba(0,0,0,.72); color: #fff; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0; transform: translate(-50%, -50%) scale(.96); transition: opacity .18s, transform .18s; pointer-events: none; }
 .toast.on { opacity: 1; transform: translate(-50%, -50%); }
@@ -403,8 +455,10 @@ svg.solid { fill: currentColor; stroke: none; }
       this.toastEl = h('div', { class: 'toast' }); this.infoHover = false; this.hoverUntil = 0; this.cardW = 120;
       this.info.addEventListener('pointerenter', () => { this.infoHover = true; }); this.info.addEventListener('pointerleave', () => { this.infoHover = false; });
       this.line = h('div', { class: 'line' }, (this.lineFill = h('i')));
-      this.root.append(this.line, this.ctl, this.info, this.menu, this.toastEl);
-      for (const el of [this.ctl, this.info, this.menu]) for (const ev of STOP) el.addEventListener(ev, (e) => e.stopPropagation());
+      this.dis = h('button', { class: 'dis', title: 'Dislike (D)', 'aria-label': 'Dislike', 'aria-pressed': 'false', onclick: () => this.dislike() }, icon(ICON.down, 24));
+      this.note = h('div', { class: 'note', role: 'status' });
+      this.root.append(this.dis, this.line, this.ctl, this.info, this.menu, this.toastEl, this.note); // the pop-up goes on top of the bar
+      for (const el of [this.ctl, this.info, this.menu, this.dis]) for (const ev of STOP) el.addEventListener(ev, (e) => e.stopPropagation());
       document.body.append(this.host);
     }
     get v() { return this.u.video; }
@@ -490,6 +544,45 @@ svg.solid { fill: currentColor; stroke: none; }
       } catch (_) { this.toast('Could not grab this frame'); }
     }
 
+    // ---------------- dislike
+    say(t) { this.note.textContent = t; this.note.classList.add('on'); clearTimeout(this.noteT); this.noteT = setTimeout(() => this.note.classList.remove('on'), 3500); }
+    async dislike() {
+      const u = this.u, code = u.findCode(); if (disliking) return;
+      if (code && disliked[code]) return this.say('You already disliked this post.');
+      const scope = actionScope(u), more = scope && labelled(scope, MORE);
+      if (!more) return this.say("Couldn't find Instagram's menu for this post.");
+      disliking = true; this.dis.classList.add('busy');
+      let r = 'failed'; try { r = await notInterested(more); } catch (_) {}
+      // Joint posts and Reels don't list "Unfollow", but a post from someone you don't follow has a Follow button.
+      if (r === 'unavailable' && ![...scope.querySelectorAll(BTN)].some((b) => /^follow$/i.test(b.textContent.trim()))) r = 'following';
+      disliking = false; this.dis.classList.remove('busy');
+      if (r === 'sent') { if (code) rememberDislike(code); this.say('Disliked. Instagram was told you\u2019re not interested.'); }
+      else if (r === 'following') this.say("Dislike doesn't work for people you follow.");
+      else if (r === 'unavailable') this.say("Dislike doesn't work here. Instagram doesn't offer it on this post.");
+      else this.say("That didn't go through. Try again.");
+    }
+    findRow() { // where Instagram's own like and save buttons are: a row under a post, a column beside a reel
+      const s = S.dislike && actionScope(this.u); this.row = null; if (!s) return;
+      this.rowLike = labelled(s, LIKE, 20); this.rowSave = labelled(s, SAVE, 20);
+      if (this.rowLike && labelled(s, MORE)) { this.row = true; this.put(this.dis, 'color', getComputedStyle(this.rowLike).color); }
+    }
+    placeDislike() {
+      if (this.frames % 15 === 1) this.findRow();
+      let on = !!this.row && S.dislike && this.rowLike.isConnected && !this.disCovered;
+      if (on) {
+        const a = this.rowLike.getBoundingClientRect(), b = this.rowSave && this.rowSave.getBoundingClientRect();
+        const flat = b && b.left - a.right > 80; // row: just left of Save. column: just above Like
+        const x = flat ? b.left + b.width / 2 - 44 : a.left + a.width / 2, y = flat ? b.top + b.height / 2 : a.top + a.height / 2 - 46;
+        on = a.width > 0 && y > 20 && y < innerHeight - 10;
+        this.disAt = { x, y };
+        this.put(this.dis, 'left', x - 20 + 'px'); this.put(this.dis, 'top', y - 20 + 'px');
+        this.put(this.note, 'right', Math.max(12, innerWidth - x - 40) + 'px'); this.put(this.note, 'bottom', innerHeight - y + 26 + 'px');
+      }
+      this.cls(this.dis, 'on', on);
+      const down = !!(this.u.code && disliked[this.u.code]);
+      if (this.c.down !== down) { this.c.down = down; this.dis.setAttribute('aria-pressed', String(down)); }
+    }
+
     // ---------------- info card
     infoData() {
       const u = this.u, code = u.findCode(), rec = code ? media.get(code) : null;
@@ -555,6 +648,7 @@ svg.solid { fill: currentColor; stroke: none; }
     // A side panel can cover part of the post: whatever we would draw over it stays hidden until it closes.
     checkCover() {
       const u = this.u, r = u.rect; if (!r || !u.node) return;
+      const under = this.disAt && !disliking && topAt(this.disAt.x, this.disAt.y); this.disCovered = !!under && floating(under, u.node);
       const c = this.ctl.getBoundingClientRect(), i = this.info.getBoundingClientRect();
       this.ctlCovered = !!u.video && c.width > 0 && [0.02, 0.25, 0.5, 0.75, 0.98].some((f) => u.foreign(c.left + c.width * f, c.top + c.height / 2, r));
       this.infoCovered = i.width > 0 && [0.05, 0.5, 0.95].some((f) => { const t = topAt(i.left + i.width * f, i.top + 12); return !!t && floating(t, u.node); });
@@ -563,7 +657,7 @@ svg.solid { fill: currentColor; stroke: none; }
     // ---------------- per-frame placement
     update(now) {
       const u = this.u, v = u.video, r = u.rect; if (!r) return;
-      this.frames++;
+      this.frames++; this.placeDislike();
       const visTop = Math.max(r.top, 0), visBottom = Math.min(r.bottom, innerHeight);
       const hover = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= visTop && mouse.y <= visBottom;
       const showCtl = S.controls && !!v && !this.ctlCovered && (hover || (v.paused && v.currentTime > 0) || this.drag || this.menuOpen || now - this.lastInteract < 2200);
@@ -695,7 +789,9 @@ svg.solid { fill: currentColor; stroke: none; }
     if (!S.keys || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || stories() || typing(e)) return;
     const k = e.key;
     if (k === 'i' || k === 'I') { if (!primary) return; save({ infoMin: !S.infoMin }); e.preventDefault(); e.stopImmediatePropagation(); return; }
-    const u = targetUnit(); if (!u || !u.video || !u.panel) return;
+    const u = targetUnit();
+    if ((k === 'd' || k === 'D') && S.dislike && u && u.panel && u.panel.row) { u.panel.dislike(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (!u || !u.video || !u.panel) return;
     const p = u.panel, v = u.video; let handled = true;
     if (k === 'j' || k === 'J') p.skip(-S.skip);
     else if (k === 'l' || k === 'L') p.skip(S.skip);

@@ -1,6 +1,6 @@
 const DEFAULTS = {
   controls: true, info: true, infoMode: 'auto', infoShow: 'always', infoMin: false, skip: 10, keys: true,
-  rememberSpeed: true, rememberVolume: true, autoUnmute: false, autoNext: false, hideSponsored: true, quality: 'auto', lookups: true,
+  rememberSpeed: true, rememberVolume: true, autoUnmute: false, autoNext: false, hideSponsored: true, quality: 'auto', dislike: true, lookups: true,
 };
 const area = chrome.storage.sync;
 

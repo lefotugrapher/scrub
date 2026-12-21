@@ -348,6 +348,28 @@ await setCfg({ speed: 1 });
 const menuFit = await page.evaluate(async () => { const h = document.querySelector('[data-scrub-host][data-code="DaDemoReel1"]'); h.shadowRoot.querySelector('.btn.spd').click(); const r = h.shadowRoot.querySelector('.menu').getBoundingClientRect(); h.shadowRoot.querySelector('.btn.spd').click(); return { t: r.top, h: r.height }; });
 check('menu fits on screen', menuFit.t >= 0, JSON.stringify(menuFit));
 
+// ---------- 8j. dislike: our button, Instagram's own "Not interested" behind it
+const dis = (code) => page.evaluate((code) => { const h = document.querySelector(`[data-scrub-host][data-code="${code}"]`), b = h && h.shadowRoot.querySelector('.dis'), r = b && b.getBoundingClientRect(), n = h && h.shadowRoot.querySelector('.note'); return { shown: !!b && b.classList.contains('on') && getComputedStyle(b).visibility === 'visible', pressed: !!b && b.getAttribute('aria-pressed') === 'true', note: n && n.classList.contains('on') ? n.textContent : '', y: r && r.top + 20, sent: [...window.__notInterested], menu: !!document.getElementById('menu'), seen: window.__menuSeen }; }, code);
+const toPost = async (i) => { await page.evaluate((i) => document.querySelectorAll('article')[i].scrollIntoView({ block: 'end' }), i); await page.evaluate(() => scrollBy(0, 30)); await page.mouse.move(5, 5); await sleep(900); };
+await toPost(0); let dk = await dis('DaDemoReel1');
+const saveY = await page.evaluate(() => { const r = document.querySelector('svg[aria-label="Save"]').getBoundingClientRect(); return r.top + r.height / 2; });
+check('dislike button sits in the action row', dk.shown && Math.abs(dk.y - saveY) < 3 && !dk.pressed, JSON.stringify({ dk, saveY }));
+await clickShadow('DaDemoReel1', '.dis'); await sleep(1200); dk = await dis('DaDemoReel1');
+check('dislike presses "Not interested" once, for that post', dk.sent.join() === 'DaDemoReel1' && dk.pressed && !dk.menu, JSON.stringify(dk));
+check('the menu never flashes on screen', dk.seen === 0, JSON.stringify(dk));
+await clickShadow('DaDemoReel1', '.dis'); await sleep(900); dk = await dis('DaDemoReel1');
+check('clicking again does not send it twice', dk.sent.length === 1 && /already/i.test(dk.note), JSON.stringify(dk));
+await toPost(1); await clickShadow('DbDemoReel2', '.dis'); await sleep(1200); dk = await dis('DbDemoReel2');
+check('someone you follow: pop-up says it does not work, nothing sent, menu closed', /people you follow/i.test(dk.note) && dk.sent.length === 1 && !dk.pressed && !dk.menu, JSON.stringify(dk));
+check('the pop-up is drawn on top of the bar', await page.evaluate(() => document.querySelector('[data-scrub-host][data-code="DbDemoReel2"]').shadowRoot.lastElementChild.className.includes('note')));
+await toPost(5); await clickShadow('DfClIpViDe0', '.dis'); await sleep(1200); dk = await dis('DfClIpViDe0');
+check('joint post by someone you follow: same pop-up', /people you follow/i.test(dk.note) && !dk.menu, JSON.stringify(dk));
+await toPost(2); check('photo posts get the button too', (await dis('DcDemoPhoto')).shown);
+await page.keyboard.press('d'); await sleep(1200); dk = await dis('DcDemoPhoto');
+check('D dislikes the post you are looking at', dk.sent.join() === 'DaDemoReel1,DcDemoPhoto' && dk.pressed, JSON.stringify(dk));
+await setCfg({ dislike: false }); await sleep(600); check('turning dislike off hides the button', !(await dis('DcDemoPhoto')).shown); await setCfg({ dislike: true });
+await page.reload(); await sleep(2500); check('a disliked post is remembered after a refresh', await (async () => { await toPost(0); return (await dis('DaDemoReel1')).pressed; })());
+
 // ---------- 8f. explore / search / profile grids: tiles are previews, leave them alone
 const ex = await ctx.newPage(); ex.on('pageerror', (e) => errors.push(String(e)));
 await setCfg({ speed: 2 });

@@ -6,6 +6,10 @@ Chrome / Comet / any Chromium browser extension (Manifest V3). Personal tool, no
 
 *Hover a video: seek, skip, speed, sound, picture-in-picture and save frame in one row, beside Instagram's own mute button. The date and caption card sits next to the post.*
 
+| ![Dislike sent](docs/dislike.png) | ![Dislike on someone you follow](docs/dislike-following.png) |
+| --- | --- |
+| Dislike tells Instagram you're not interested | On people you follow, it says so |
+
 | Speed and quality menu | Narrow video | Explore grid, left alone |
 | --- | --- | --- |
 | <img src="docs/speed-menu.png" width="300" alt="Speed and quality menu open"> | <img src="docs/narrow.png" width="190" alt="Shorter bar on a narrow video"> | <img src="docs/explore-grid.png" width="340" alt="Preview tiles without any bars"> |
@@ -34,6 +38,10 @@ Speed and volume carry over to every video you scroll to.
 **Quality** (in the speed menu, and in options): Auto, Best or Data saver (480p). It removes the other versions from
 Instagram's own list before its player reads it, so it applies to videos loaded afterwards: refresh for ones already on
 the page. It cannot go above what Instagram has for that video.
+
+**Dislike** (thumbs-down beside Save, or above Like on Reels, or `D`): presses Instagram's own "Not interested" for that
+post. Instagram does not offer that for people you follow, so there a pop-up says it doesn't work. It needs Instagram in
+English, it is only ever sent when you click, and it can't be taken back from Scrub.
 
 **Date and caption card** on every post in the feed, reels and the post pop-up: author, exact date and time,
 "2h ago", plays / likes / comments, location, full caption (hashtags highlighted, `. . .` spam lines collapsed),
@@ -65,7 +73,7 @@ node demo/server.mjs                # fake Instagram feed on http://localhost:76
 PLAYWRIGHT_CORE=/path/to/playwright-core node test/run.mjs   # drives the real unpacked extension in Chrome for Testing
 ```
 
-`test/run.mjs` serves the fake feed as `https://www.instagram.com/` so the manifest's match patterns apply (90 checks, three parts in parallel;
+`test/run.mjs` serves the fake feed as `https://www.instagram.com/` so the manifest's match patterns apply (101 checks, three parts in parallel;
 `node test/run.mjs 3` runs one part).
 `test/real-mute-probe.mjs` checks mute and bar placement on a real public post, logged out.
 `test/real-site-smoke.mjs` loads the real instagram.com login page with the extension to confirm the hook breaks nothing.

@@ -49,6 +49,15 @@
     if (p.layout === 'carousel') return `<div class="media" data-kind="photo"><ul style="display:flex;width:200%;margin:0;padding:0;list-style:none;transform:translateX(-50%)"><li style="width:50%"><img src="/media/${p.media}" alt="" style="aspect-ratio:${p.w}/${p.h}"></li><li style="width:50%"><img src="/media/${p.media}" alt="" style="aspect-ratio:${p.w}/${p.h}"></li></ul></div>`;
     return `<div class="media" data-kind="${p.kind}">${p.kind === 'video' ? vid(p) : `<img src="/media/${p.media}" alt="" style="aspect-ratio:${p.w}/${p.h}">`}</div>`;
   };
+  const ic = (label, glyph) => `<svg aria-label="${label}" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><text x="12" y="18" font-size="18" text-anchor="middle">${glyph}</text></svg>`;
+  // Instagram's post menu: "Not interested" only on posts from people you do not follow. Pressing the button again closes it.
+  window.__notInterested = []; window.__menuSeen = 0;
+  function postMenu(p) {
+    const open = document.getElementById('menu'); if (open) { open.remove(); return; }
+    const d = document.createElement('div'); d.id = 'menu'; d.setAttribute('role', 'dialog'); d.style.cssText = 'position:fixed;right:40px;top:120px;width:266px;background:#222;z-index:70';
+    setTimeout(() => { for (const t of p.joint ? ['Report', 'Copy link'] : p.follows ? ['Report', 'Unfollow', 'Copy link'] : ['Report', 'Not interested', 'Copy link']) { const b = document.createElement('div'); b.setAttribute('role', 'button'); b.textContent = t; b.onclick = () => { if (t === 'Not interested') window.__notInterested.push(p.code); d.remove(); }; d.append(b); } }, 60);
+    document.body.append(d); if (getComputedStyle(d).opacity !== '0') window.__menuSeen++;
+  }
   for (const p of POSTS) {
     const art = document.createElement('article');
     const timeEl = p.code === 'DdDemoReel4'
@@ -56,10 +65,11 @@
       : `<a class="t" href="/reel/${p.code}/"><time datetime="${new Date(p.taken * 1000).toISOString()}">${rel(p.taken)}</time></a>`;
     art.innerHTML = `
       <header><div class="av"></div><a class="u" href="/${p.user}/">${p.user}</a><span class="t">·</span>${timeEl}
-        ${p.sponsored ? '<span class="t" style="margin-left:6px">Ad</span>' : ''}<span class="dots">···</span></header>
+        ${p.sponsored ? '<span class="t" style="margin-left:6px">Ad</span>' : ''}<span class="dots" role="button">${ic('More Options', '···')}</span></header>
       ${mediaHtml(p)}
       ${p.adLink ? '<a href="https://www.facebook.com/ads/ig_redirect/?d=x" onclick="event.preventDefault()">Shop now</a>' : ''}
-      <div class="actions"><span>♡ ${p.likes}</span><span>💬 ${p.comments}</span><span>↻</span><span>➤</span><span>⚑</span></div>`;
+      <div class="actions"><span role="button">${ic('Like', '♡')}</span><b>${p.likes}</b><span role="button">${ic('Comment', '💬')}</span><b>${p.comments}</b><span role="button">${ic('Share', '➤')}</span><span role="button">${ic('Save', '⚑')}</span></div>`;
+    art.querySelector('.dots').addEventListener('click', () => postMenu(p));
     if (p.layout === 'nested') { const outer = document.createElement('article'); outer.append(art); feed.appendChild(outer); } else feed.appendChild(art);
   }
   // Fake Instagram behaviour: tap media = play/pause, mute button toggles, autoplay what is on screen.
