@@ -56,8 +56,9 @@
       : `<a class="t" href="/reel/${p.code}/"><time datetime="${new Date(p.taken * 1000).toISOString()}">${rel(p.taken)}</time></a>`;
     art.innerHTML = `
       <header><div class="av"></div><a class="u" href="/${p.user}/">${p.user}</a><span class="t">·</span>${timeEl}
-        ${p.sponsored ? '<span class="t" style="margin-left:6px">Sponsored</span>' : ''}<span class="dots">···</span></header>
+        ${p.sponsored ? '<span class="t" style="margin-left:6px">Ad</span>' : ''}<span class="dots">···</span></header>
       ${mediaHtml(p)}
+      ${p.adLink ? '<a href="https://www.facebook.com/ads/ig_redirect/?d=x" onclick="event.preventDefault()">Shop now</a>' : ''}
       <div class="actions"><span>♡ ${p.likes}</span><span>💬 ${p.comments}</span><span>↻</span><span>➤</span><span>⚑</span></div>`;
     if (p.layout === 'nested') { const outer = document.createElement('article'); outer.append(art); feed.appendChild(outer); } else feed.appendChild(art);
   }

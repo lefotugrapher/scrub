@@ -11,7 +11,7 @@ const shot = (name, clip) => p.screenshot({ path: path.join(ROOT, 'docs', name),
 const press = (sel) => p.evaluate((s) => { const h = [...document.querySelectorAll('[data-scrub-host]')].find((h) => h.dataset.ctl === 'on'); h.shadowRoot.querySelector(s).click(); }, sel);
 await art(0); await p.evaluate(() => { document.querySelector('video').currentTime = 8; }); await p.mouse.move(550, 400); await p.waitForTimeout(1200);
 await shot('hover-bar.png', { x: 295, y: 60, width: 805, height: 780 });
-await press('.btn.spd'); await p.waitForTimeout(300); await shot('speed-menu.png', { x: 295, y: 400, width: 520, height: 440 }); await press('.btn.spd');
+await press('.btn.spd'); await p.waitForTimeout(300); await shot('speed-menu.png', { x: 295, y: 260, width: 520, height: 580 }); await press('.btn.spd');
 await p.evaluate(() => { document.querySelector('.feed').style.width = '300px'; }); await art(0); await p.mouse.move(550, 400); await p.waitForTimeout(1200); await shot('narrow.png', { x: 380, y: 130, width: 340, height: 660 });
 await p.goto(`http://localhost:${PORT}/explore/`); await p.waitForTimeout(1500); await p.mouse.move(300, 200); await p.waitForTimeout(500); await shot('explore-grid.png', { x: 110, y: 30, width: 880, height: 600 });
 await b.close(); process.exit(0);

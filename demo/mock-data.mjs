@@ -19,6 +19,9 @@ export const POSTS = [
     likes: 1705, comments: 212, plays: 90210, dur: 31, feed: false, w: 540, h: 676 },
   { code: 'DeSpOnSoReD', user: 'demo.shop', taken: now - 5 * 3600, media: 'clip3.mp4', kind: 'video', type: 2, product: 'feed',
     caption: 'Buy this thing now.', likes: 5, comments: 0, plays: 100, dur: 31, feed: true, sponsored: true, w: 540, h: 676 },
+  // An ad known only by its link (label in another language)
+  { code: 'DiAdLiNkOnL', user: 'demo.cars', taken: now - 7 * 3600, media: 'photo.jpg', kind: 'photo', type: 1, adLink: true, last: true,
+    caption: 'New model, test drive today.', likes: 9, comments: 0, feed: true, w: 540, h: 676 },
   // Awkward layouts copied from what the real site does:
   { code: 'DfClIpViDe0', user: 'clipper', taken: now - 3 * 3600, media: 'reel2.mp4', kind: 'video', layout: 'clip', type: 2, product: 'clips',
     caption: 'Video element is taller than the frame that crops it.', likes: 12, comments: 1, plays: 900, dur: 16, feed: true, w: 540, h: 960 },
@@ -28,6 +31,7 @@ export const POSTS = [
     caption: 'Article inside an article.', likes: 3, comments: 0, plays: 50, dur: 31, feed: true, w: 540, h: 676 },
 ];
 
+POSTS.sort((a, b) => !!a.last - !!b.last); // keep the numbered posts where the tests expect them
 export const toItem = (p) => ({
   code: p.code, pk: codeToId(p.code), id: codeToId(p.code) + '_1', taken_at: p.taken,
   media_type: p.type, product_type: p.product, video_duration: p.dur,

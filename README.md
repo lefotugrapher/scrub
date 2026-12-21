@@ -6,9 +6,9 @@ Chrome / Comet / any Chromium browser extension (Manifest V3). Personal tool, no
 
 *Hover a video: seek, skip, speed, sound, picture-in-picture and save frame in one row, beside Instagram's own mute button. The date and caption card sits next to the post.*
 
-| Speed menu | Narrow video | Explore grid, left alone |
+| Speed and quality menu | Narrow video | Explore grid, left alone |
 | --- | --- | --- |
-| <img src="docs/speed-menu.png" width="300" alt="Speed menu open, 0.25x to 3x"> | <img src="docs/narrow.png" width="190" alt="Shorter bar on a narrow video"> | <img src="docs/explore-grid.png" width="340" alt="Preview tiles without any bars"> |
+| <img src="docs/speed-menu.png" width="300" alt="Speed and quality menu open"> | <img src="docs/narrow.png" width="190" alt="Shorter bar on a narrow video"> | <img src="docs/explore-grid.png" width="340" alt="Preview tiles without any bars"> |
 
 Photos are from the demo feed in this repo, not real accounts. `test/readme-photos.mjs` retakes them.
 
@@ -27,8 +27,13 @@ It is one 32px row that sits beside Instagram's own mute button, never over it. 
 (use `J` / `L`) and picture-in-picture / save frame move into the speed menu.
 Mute presses Instagram's own button, because Instagram undoes a direct change to the video a few seconds later.
 A bar only shows on a video you can actually see; one that never started waits for a hover.
+When a side panel (notifications, search) slides over it, the bar hides until the panel closes.
 A thin progress line shows at the bottom of a playing video when the bar is hidden.
 Speed and volume carry over to every video you scroll to.
+
+**Quality** (in the speed menu, and in options): Auto, Best or Data saver (480p). It removes the other versions from
+Instagram's own list before its player reads it, so it applies to videos loaded afterwards: refresh for ones already on
+the page. It cannot go above what Instagram has for that video.
 
 **Date and caption card** on every post in the feed, reels and the post pop-up: author, exact date and time,
 "2h ago", plays / likes / comments, location, full caption (hashtags highlighted, `. . .` spam lines collapsed),
@@ -41,7 +46,7 @@ the caption there.
 `,` `.` previous / next frame · `0`–`9` jump to 0–90 % · `M` mute · `P` picture-in-picture · `I` minimise / expand the card.
 
 **Options** (toolbar icon): turn parts off, card position, skip length, remember speed / volume, start with sound,
-auto-next when a video loops (scrolls to the next post), hide sponsored posts, look up missing dates and captions.
+auto-next when a video loops (scrolls to the next post), block ads in the feed (on by default; ads in stories and Reels are not covered), look up missing dates and captions.
 
 Stories, and the preview tiles on explore, search and profile grids, are left alone.
 
@@ -60,7 +65,7 @@ node demo/server.mjs                # fake Instagram feed on http://localhost:76
 PLAYWRIGHT_CORE=/path/to/playwright-core node test/run.mjs   # drives the real unpacked extension in Chrome for Testing
 ```
 
-`test/run.mjs` serves the fake feed as `https://www.instagram.com/` so the manifest's match patterns apply (77 checks, three parts in parallel;
+`test/run.mjs` serves the fake feed as `https://www.instagram.com/` so the manifest's match patterns apply (90 checks, three parts in parallel;
 `node test/run.mjs 3` runs one part).
 `test/real-mute-probe.mjs` checks mute and bar placement on a real public post, logged out.
 `test/real-site-smoke.mjs` loads the real instagram.com login page with the extension to confirm the hook breaks nothing.

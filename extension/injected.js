@@ -77,12 +77,41 @@
       if (text.startsWith('for (;;);')) text = text.slice(9);
       const c = text.charCodeAt(0);
       if (c !== 123 && c !== 91) return; // not JSON ({ or [)
-      walk(JSON.parse(text), 0);
+      walk(origParse(text), 0);
       scheduleFlush();
     } catch (_) { /* not for us */ }
   }
 
   const interesting = (url) => /graphql|\/api\/v1\/|\/ajax\//.test(String(url || ''));
+
+  // --- video quality ------------------------------------------------------------------------
+  // Instagram ships every version of a video in one DASH manifest and its player picks. Leave one version in and the
+  // player has no choice. Done on JSON.parse so it covers both the page's embedded data and later responses.
+  // content.js mirrors the setting into localStorage, because it is needed before any extension API could answer.
+  const quality = () => { try { return localStorage.getItem('scrub-quality') || 'auto'; } catch (_) { return 'auto'; } };
+  const canPlay = (type) => { try { return MediaSource.isTypeSupported(type); } catch (_) { return false; } };
+  function trimManifest(xml, mode) {
+    const attr = (s, k) => (s.match(new RegExp('\\s' + k + '="([^"]*)"')) || [])[1] || '';
+    const all = (xml.match(/<Representation\b[\s\S]*?<\/Representation>/g) || []).filter((s) => attr(s, 'width'));
+    const list = all.filter((s) => canPlay(`video/mp4; codecs="${attr(s, 'codecs')}"`))
+      .map((s) => ({ s, p: parseInt(attr(s, 'FBQualityLabel'), 10) || Math.min(+attr(s, 'width'), +attr(s, 'height')), b: +attr(s, 'bandwidth') }))
+      .sort((a, b) => a.p - b.p || a.b - b.b);
+    if (all.length < 2 || !list.length) return xml;
+    const keep = mode === 'best' ? list[list.length - 1] : list.filter((r) => r.p <= 480).pop() || list[0];
+    for (const s of all) if (s !== keep.s) xml = xml.replace(s, () => '');
+    return xml.replace(/<AdaptationSet\b[^>]*>\s*<\/AdaptationSet>/g, '');
+  }
+  function trimAll(o, mode, depth) {
+    if (!o || typeof o !== 'object' || depth > 45) return;
+    if (typeof o.video_dash_manifest === 'string') { try { o.video_dash_manifest = trimManifest(o.video_dash_manifest, mode); } catch (_) {} }
+    for (const k in o) { const v = o[k]; if (v && typeof v === 'object') trimAll(v, mode, depth + 1); }
+  }
+  const origParse = JSON.parse;
+  JSON.parse = function (text, ...rest) {
+    const out = origParse.call(this, text, ...rest);
+    if (typeof text === 'string' && text.includes('video_dash_manifest')) { const mode = quality(); if (mode === 'best' || mode === 'saver') { try { trimAll(out, mode, 0); } catch (_) {} } }
+    return out;
+  };
 
   // --- passive hooks -------------------------------------------------------------------------
   const origFetch = window.fetch;

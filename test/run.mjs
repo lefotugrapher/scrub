@@ -116,7 +116,7 @@ check('clicks on our bar never reach Instagram (no page click, no pause)', (awai
 
 await clickShadow('DaDemoReel1', '.btn.spd');
 await sleep(150);
-check('speed menu lists speeds', (await page.evaluate(() => document.querySelector('[data-scrub-host][data-code="DaDemoReel1"]').shadowRoot.querySelectorAll('.menu button').length)) === 10);
+check('speed menu lists speeds', (await page.evaluate(() => document.querySelector('[data-scrub-host][data-code="DaDemoReel1"]').shadowRoot.querySelectorAll('.menu button[data-speed]').length)) === 10);
 await clickShadow('DaDemoReel1', '.menu button[data-speed="2"]');
 await sleep(250);
 check('picking 2x sets playbackRate', (await vid(0, 'v.playbackRate')) === 2, String(await vid(0, 'v.playbackRate')));
@@ -175,6 +175,8 @@ await page.setViewportSize({ width: 1440, height: 900 }); await sleep(600);
 // ---------- 8. sponsored posts + settings live-update
 check('sponsored post visible by default', await page.evaluate(() => getComputedStyle(document.querySelectorAll('article')[4]).display !== 'none'));
 await setCfg({ hideSponsored: true }); await sleep(900);
+const adState = () => page.evaluate(() => [...document.querySelectorAll('.feed > article')].map((a) => ({ who: a.querySelector('.u').textContent, off: getComputedStyle(a).display === 'none' })));
+check('ad blocker hides both kinds of ad and nothing else', (await adState()).filter((a) => a.off).map((a) => a.who).join() === 'demo.shop,demo.cars', JSON.stringify(await adState()));
 check('hide sponsored hides the ad', await page.evaluate(() => getComputedStyle(document.querySelectorAll('article')[4]).display === 'none'));
 await setCfg({ hideSponsored: false }); await sleep(900);
 check('...and brings it back when turned off', await page.evaluate(() => getComputedStyle(document.querySelectorAll('article')[4]).display !== 'none'));
@@ -312,6 +314,39 @@ await page.evaluate(() => document.getElementById('cover').remove()); await slee
 await page.evaluate(() => { const v = document.querySelectorAll('video')[1]; v.pause(); v.closest('article').scrollIntoView({ block: 'center' }); }); await sleep(300);
 await page.evaluate(() => { const v = document.querySelectorAll('video')[1]; v.pause(); v.currentTime = 6; }); await page.mouse.move(5, 5); await sleep(2600); bs = await bars();
 check('a video paused part-way keeps its bar without hovering', bs.length === 1 && bs[0].onVideo, JSON.stringify(bs));
+
+// ---------- 8h. a side panel (notifications, search) slides over part of the video
+const drawer = (css) => page.evaluate((css) => { document.getElementById('drawer')?.remove(); if (!css) return; const d = document.createElement('div'); d.id = 'drawer'; d.style.cssText = 'position:fixed;top:0;bottom:0;background:#0b0f14;z-index:60;' + css; d.innerHTML = '<div style="height:100%">Notifications</div>'; document.body.append(d); }, css);
+const drawn = () => page.evaluate(() => { const o = []; for (const h of document.querySelectorAll('[data-scrub-host]')) if (h.style.display === 'block') for (const s of ['.ctl', '.line', '.info']) if (h.shadowRoot.querySelector(s + '.on')) o.push(s); return o; });
+await page.evaluate(() => { const v = document.querySelectorAll('video')[0]; v.closest('article').scrollIntoView({ block: 'center' }); v.play(); }); await page.mouse.move(5, 5); await sleep(2400);
+await page.mouse.move(850, 300); await page.mouse.move(852, 330); await sleep(500);
+check('before the panel opens: bar and card are there', (await drawn()).includes('.ctl') && (await drawn()).includes('.info'), JSON.stringify(await drawn()));
+await drawer('left:0;width:720px'); await sleep(600); let dr = await drawn();
+check('side panel over half the video: no bar or progress line on top of it', !dr.includes('.ctl') && !dr.includes('.line'), JSON.stringify(dr));
+check('...the card beside the video, clear of the panel, stays', dr.includes('.info'), JSON.stringify(dr));
+await drawer('right:0;width:440px'); await sleep(600); dr = await drawn();
+check('side panel over the card: card hides', !dr.includes('.info'), JSON.stringify(dr));
+await drawer(null); await sleep(600); dr = await drawn();
+check('panel closed: bar and card come back', dr.includes('.ctl') && dr.includes('.info'), JSON.stringify(dr));
+
+// ---------- 8i. video quality: the page hook trims Instagram's list of versions before its player reads it
+const rep = (label, w, kb, codecs = 'avc1.4d401f') => `<Representation id="${label}" bandwidth="${kb}000" codecs="${codecs}" mimeType="video/mp4" width="${w}" height="${w * 2}" FBQualityLabel="${label}p"><BaseURL>https://x/${label}.mp4</BaseURL></Representation>`;
+const mpd = `<MPD><Period><AdaptationSet contentType="video">${rep(240, 720, 200)}${rep(480, 720, 500)}${rep(720, 720, 1100)}${rep(1080, 1080, 3000)}</AdaptationSet><AdaptationSet contentType="video">${rep(2160, 2160, 9000, 'nope.1')}</AdaptationSet><AdaptationSet contentType="audio"><Representation id="a" bandwidth="64000" mimeType="audio/mp4" codecs="mp4a.40.2"></Representation></AdaptationSet></Period></MPD>`;
+const parsed = () => page.evaluate((mpd) => { const x = JSON.parse(JSON.stringify({ data: { items: [{ code: 'abcdefg', video_dash_manifest: mpd }] } })).data.items[0].video_dash_manifest; return { ids: [...x.matchAll(/Representation id="(\w+)"/g)].map((m) => m[1]).join(), same: x === mpd, valid: !new DOMParser().parseFromString(x, 'text/xml').querySelector('parsererror') }; }, mpd);
+const pickQ = async (q) => { await page.evaluate(() => document.querySelectorAll('article')[0].scrollIntoView({ block: 'center' })); await sleep(500); await hoverVideo(0); await clickShadow('DaDemoReel1', '.btn.spd'); await sleep(250); await clickShadow('DaDemoReel1', `.menu button[data-quality="${q}"]`); await sleep(400); };
+let ql = await parsed();
+check('quality Auto: Instagram data is untouched', ql.same, JSON.stringify(ql));
+await pickQ('best'); ql = await parsed();
+check('quality Best: only the top playable version is left, sound kept', ql.ids === '1080,a' && ql.valid, JSON.stringify(ql));
+check('quality is saved', (await getCfg()).quality === 'best', JSON.stringify(await getCfg()));
+await setCfg({ quality: 'saver' }); await sleep(400); ql = await parsed();
+check('quality Data saver (set from the popup): 480p, sound kept', ql.ids === '480,a' && ql.valid, JSON.stringify(ql));
+check('single-version and broken lists are left alone', await page.evaluate(() => ['<MPD><Representation id="1" width="5"></Representation></MPD>', 'junk', ''].every((m) => JSON.parse(JSON.stringify({ video_dash_manifest: m })).video_dash_manifest === m)));
+await pickQ('auto'); ql = await parsed();
+check('back to Auto: untouched again', ql.same, JSON.stringify(ql));
+await setCfg({ speed: 1 });
+const menuFit = await page.evaluate(async () => { const h = document.querySelector('[data-scrub-host][data-code="DaDemoReel1"]'); h.shadowRoot.querySelector('.btn.spd').click(); const r = h.shadowRoot.querySelector('.menu').getBoundingClientRect(); h.shadowRoot.querySelector('.btn.spd').click(); return { t: r.top, h: r.height }; });
+check('menu fits on screen', menuFit.t >= 0, JSON.stringify(menuFit));
 
 // ---------- 8f. explore / search / profile grids: tiles are previews, leave them alone
 const ex = await ctx.newPage(); ex.on('pageerror', (e) => errors.push(String(e)));

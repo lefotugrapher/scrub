@@ -21,7 +21,8 @@
     rememberVolume: true, volume: null,
     autoUnmute: false,     // start every video with sound
     autoNext: false,       // when a video loops back to 0:00, scroll to the next one
-    hideSponsored: false,  // hide ads in the feed
+    hideSponsored: true,   // ad blocker: hide ads in the feed
+    quality: 'auto',       // auto | best | saver (applied by injected.js)
     lookups: true,         // ask Instagram for date/caption when the feed didn't carry it
   };
   const S = { ...DEFAULTS };
@@ -29,7 +30,9 @@
   const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
   const store = (typeof chrome !== 'undefined' && chrome.storage && (chrome.storage.sync || chrome.storage.local)) || null;
-  const save = (obj) => { Object.assign(S, obj); try { store && store.set(obj); } catch (_) {} };
+  const QUALITIES = [['auto', 'Auto'], ['best', 'Best'], ['saver', 'Data saver']];
+  const mirrorQuality = () => { try { localStorage.setItem('scrub-quality', S.quality); } catch (_) {} };
+  const save = (obj) => { Object.assign(S, obj); if ('quality' in obj) mirrorQuality(); try { store && store.set(obj); } catch (_) {} };
 
   // ------------------------------------------------------------------ tiny helpers
   const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
@@ -94,6 +97,13 @@
   }
   const iou = (a, b) => { const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w <= 0 || h <= 0) return 0; const i = w * h; return i / (a.width * a.height + b.width * b.height - i); };
   const visArea = (r) => Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+
+  const topAt = (x, y) => document.elementsFromPoint(clamp(x, 1, innerWidth - 1), clamp(y, 1, innerHeight - 1)).find((e) => !e.hasAttribute('data-scrub-host'));
+  // A panel floating over the page (notifications, search) as opposed to the page itself.
+  function floating(t, node) {
+    for (let p = t; p && p !== document.body && !p.contains(node); p = p.parentElement) if (getComputedStyle(p).position === 'fixed') return true;
+    return false;
+  }
 
   // ------------------------------------------------------------------ post data from the page hook
   const media = new Map(); // shortcode -> {taken, caption, user, likes, ...}
@@ -206,18 +216,18 @@
     // Instagram keeps old pages and idle slides in the DOM under what is on screen. If every sampled point of this media
     // hits something that is not part of its own player, the person cannot see it.
     buried(r) {
+      const top = Math.max(r.top, 0), h = Math.min(r.bottom, innerHeight) - top, x = r.left + r.width / 2;
+      return [0.3, 0.5, 0.7].every((f) => this.foreign(x, top + h * f, r));
+    }
+    foreign(px, py, r) { // is the topmost thing at this point (ours aside) not part of this media's player?
       const node = this.node, art = node.closest('article'), li = node.closest('li'), size = r.width * r.height;
-      const top = Math.max(r.top, 0), h = Math.min(r.bottom, innerHeight) - top, x = clamp(r.left + r.width / 2, 1, innerWidth - 1);
-      return [0.3, 0.5, 0.7].every((f) => {
-        const t = document.elementsFromPoint(x, clamp(top + h * f, 1, innerHeight - 1)).find((e) => !e.hasAttribute('data-scrub-host'));
-        if (!t || t === node) return false;
-        if (art && !art.contains(t)) return true;
-        if (li && !li.contains(t) && t.closest('li')) return true;
-        if (/^(IMG|VIDEO)$/.test(t.tagName)) { const b = t.getBoundingClientRect(); if (b.width * b.height > size * 0.6) return true; }
-        if (art) return false;
-        let p = node; while (p && !p.contains(t)) p = p.parentElement;
-        const b = p && p.getBoundingClientRect(); return !b || b.width * b.height > size * 1.6;
-      });
+      const t = topAt(px, py); if (!t || t === node) return false;
+      if (art && !art.contains(t)) return true;
+      if (li && !li.contains(t) && t.closest('li')) return true;
+      if (/^(IMG|VIDEO)$/.test(t.tagName)) { const b = t.getBoundingClientRect(); if (b.width * b.height > size * 0.6) return true; }
+      if (art) return false;
+      let p = node; while (p && !p.contains(t)) p = p.parentElement;
+      const b = p && p.getBoundingClientRect(); return !b || b.width * b.height > size * 1.6;
     }
     findCode() {
       const now = performance.now();
@@ -334,6 +344,7 @@ svg.solid { fill: currentColor; stroke: none; }
 .menu button:hover { background: rgba(255,255,255,.12); } .menu button.cur { color: #ffb23e; font-weight: 700; }
 .menu button.cur::after { content: "\\2713"; }
 .menu .more { border-top: 1px solid rgba(255,255,255,.1); margin-top: 4px; padding-top: 4px; }
+.menu .head { padding: 4px 10px 2px; font-size: 11px; color: #9ca6b1; }
 .toast { padding: 7px 13px; border-radius: 99px; background: rgba(0,0,0,.72); color: #fff; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0; transform: translate(-50%, -50%) scale(.96); transition: opacity .18s, transform .18s; pointer-events: none; }
 .toast.on { opacity: 1; transform: translate(-50%, -50%); }
 .info { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .16s, visibility .16s; color: #f3f5f7; font-size: 13px; line-height: 1.38; padding: 11px 13px 10px; border-radius: 14px; pointer-events: auto;
@@ -447,13 +458,16 @@ svg.solid { fill: currentColor; stroke: none; }
         const b = h('button', { class: Math.abs(sp - V.speed) < 0.01 ? 'cur' : '', 'data-speed': sp, onclick: () => { setSpeed(sp); this.closeMenu(); this.toast(sp + '×'); } }, h('span', { text: sp === 1 ? 'Normal' : sp + '×' }));
         this.menu.append(b);
       }
+      const q = h('div', { class: 'more' }, h('div', { class: 'head', text: 'Quality' }));
+      for (const [k, label] of QUALITIES) q.append(h('button', { class: S.quality === k ? 'cur' : '', 'data-quality': k, onclick: () => { save({ quality: k }); this.closeMenu(); this.toast(label + ' quality. Refresh to apply here'); } }, h('span', { text: label })));
+      this.menu.append(q);
       if (this.size !== 'full') { // buttons that did not fit in the bar
         const more = h('div', { class: 'more' });
         for (const [label, fn] of [['Picture in picture', () => this.pip()], ['Save frame', () => this.grab()]]) more.append(h('button', { onclick: () => { this.closeMenu(); fn(); } }, h('span', { text: label })));
         this.menu.append(more);
       }
       const r = this.bSpeed.getBoundingClientRect();
-      this.menu.style.left = r.left + r.width / 2 + 'px'; this.menu.style.bottom = innerHeight - r.top + 8 + 'px'; this.menu.style.top = 'auto';
+      this.menu.style.left = r.left + r.width / 2 + 'px'; this.menu.style.bottom = innerHeight - r.top + 8 + 'px'; this.menu.style.top = 'auto'; this.menu.style.maxHeight = Math.max(120, r.top - 16) + 'px'; this.menu.style.overflowY = 'auto';
       this.menu.classList.add('on'); this.menuOpen = true;
       this.outside = (e) => { const p = e.composedPath(); if (!p.includes(this.menu) && !p.includes(this.bSpeed)) this.closeMenu(); };
       window.addEventListener('pointerdown', this.outside, true);
@@ -538,13 +552,21 @@ svg.solid { fill: currentColor; stroke: none; }
       if (cy !== null) this.dock = { l, r: rt, up: bottom - cy };
     }
 
+    // A side panel can cover part of the post: whatever we would draw over it stays hidden until it closes.
+    checkCover() {
+      const u = this.u, r = u.rect; if (!r || !u.node) return;
+      const c = this.ctl.getBoundingClientRect(), i = this.info.getBoundingClientRect();
+      this.ctlCovered = !!u.video && c.width > 0 && [0.02, 0.25, 0.5, 0.75, 0.98].some((f) => u.foreign(c.left + c.width * f, c.top + c.height / 2, r));
+      this.infoCovered = i.width > 0 && [0.05, 0.5, 0.95].some((f) => { const t = topAt(i.left + i.width * f, i.top + 12); return !!t && floating(t, u.node); });
+    }
+
     // ---------------- per-frame placement
     update(now) {
       const u = this.u, v = u.video, r = u.rect; if (!r) return;
       this.frames++;
       const visTop = Math.max(r.top, 0), visBottom = Math.min(r.bottom, innerHeight);
       const hover = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= visTop && mouse.y <= visBottom;
-      const showCtl = S.controls && !!v && (hover || (v.paused && v.currentTime > 0) || this.drag || this.menuOpen || now - this.lastInteract < 2200);
+      const showCtl = S.controls && !!v && !this.ctlCovered && (hover || (v.paused && v.currentTime > 0) || this.drag || this.menuOpen || now - this.lastInteract < 2200);
       if (this.frames % 15 === 1) this.findDock();
       const dk = this.dock, padL = dk && dk.l ? dk.l + 6 : 10, padR = dk && dk.r ? dk.r + 6 : 10;
       const cw = clamp(r.width - padL - padR, 120, 560), ctlTop = visBottom - (dk ? dk.up + this.ctlH / 2 : this.ctlH + 10);
@@ -573,11 +595,11 @@ svg.solid { fill: currentColor; stroke: none; }
         this.put(this.line, 'left', r.left + 'px'); this.put(this.line, 'width', r.width + 'px'); this.put(this.line, 'top', visBottom - 3 + 'px');
         this.put(this.lineFill, 'width', pct + '%');
       }
-      this.cls(this.line, 'on', S.controls && !!v && !showCtl);
+      this.cls(this.line, 'on', S.controls && !!v && !showCtl && !this.ctlCovered);
 
       // info card: right of the post if there is room, else left, else over the bottom of the media
       if (hover || this.infoHover) this.hoverUntil = now + 450;
-      const on = S.info && this.hasInfo && (S.infoShow !== 'hover' || now < this.hoverUntil);
+      const on = S.info && this.hasInfo && !this.infoCovered && (S.infoShow !== 'hover' || now < this.hoverUntil);
       const mini = !!S.infoMin;
       this.cls(this.info, 'on', on); this.cls(this.info, 'mini', mini);
       if (on) {
@@ -617,15 +639,16 @@ svg.solid { fill: currentColor; stroke: none; }
       if (r) { u.rect = r; u.panel.update(now); } else { u.visible = false; u.panel.show(false); }
     }
   };
+  // Real ads link out through facebook.com/ads and carry a small "Ad" label. Paid partnerships by people you follow are posts, not ads.
   function isSponsored(a) {
-    const head = a.querySelector('header') || a.firstElementChild; if (!head) return false;
-    for (const n of head.querySelectorAll('span, a, div')) if (!n.firstElementChild && n.textContent.trim() === 'Sponsored') return true;
+    if (a.querySelector('a[href*="facebook.com/ads/"]')) return true;
+    for (const n of a.querySelectorAll('span')) if (!n.firstElementChild && /^(Ad|Sponsored)$/.test(n.textContent.trim())) return true;
     return false;
   }
   function hideAds(now) {
     for (const el of units.keys()) {
       if (el.tagName !== 'ARTICLE') continue;
-      if (el.__scrubAd !== true && (!el.__scrubAdAt || now - el.__scrubAdAt > 3000)) { el.__scrubAdAt = now; if (isSponsored(el)) el.__scrubAd = true; }
+      if (el.__scrubAd !== true && (!el.__scrubAdAt || now - el.__scrubAdAt > 700)) { el.__scrubAdAt = now; if (isSponsored(el)) el.__scrubAd = true; }
       if (el.__scrubAd) {
         if (S.hideSponsored) { if (el.style.display !== 'none') { el.style.display = 'none'; el.setAttribute('data-scrub-hid', '1'); } }
         else if (el.hasAttribute('data-scrub-hid')) { el.style.display = ''; el.removeAttribute('data-scrub-hid'); }
@@ -654,7 +677,7 @@ svg.solid { fill: currentColor; stroke: none; }
     for (const [el, u] of units) {
       if (u.visible) {
         if (!u.panel) u.panel = new Panel(u);
-        u.panel.show(true); u.panel.refreshInfo(now);
+        u.panel.show(true); u.panel.refreshInfo(now); u.panel.checkCover();
       } else if (u.panel) { u.panel.show(false); if (now - u.lastSeen > 3000) u.destroy(); }
     }
     if (!rafOn && [...units.values()].some((u) => u.visible && u.panel)) { rafOn = true; requestAnimationFrame(frame); }
@@ -693,6 +716,7 @@ svg.solid { fill: currentColor; stroke: none; }
   // ------------------------------------------------------------------ settings live-update + boot
   if (store && chrome.storage.onChanged) chrome.storage.onChanged.addListener((ch) => {
     for (const k in ch) if (k in DEFAULTS) S[k] = ch[k].newValue === undefined ? DEFAULTS[k] : ch[k].newValue;
+    if ('quality' in ch) mirrorQuality();
     if ('speed' in ch || 'rememberSpeed' in ch) { if (S.rememberSpeed) { V.speed = +S.speed || 1; document.querySelectorAll('video').forEach((v) => hooked.has(v) && setRate(v)); } }
     dataVersion++;
   });
@@ -707,5 +731,5 @@ svg.solid { fill: currentColor; stroke: none; }
     discover(); tick(); setInterval(tick, 250);
     window.postMessage({ __scrub: 'sync' }, location.origin);
   }
-  if (store) store.get(DEFAULTS, (v) => { Object.assign(S, v); V.speed = S.rememberSpeed ? +S.speed || 1 : 1; boot(); }); else boot();
+  if (store) store.get(DEFAULTS, (v) => { Object.assign(S, v); mirrorQuality(); V.speed = S.rememberSpeed ? +S.speed || 1 : 1; boot(); }); else boot();
 })();
