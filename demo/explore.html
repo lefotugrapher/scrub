@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scrub demo · fake Instagram explore grid</title>
+<style>
+  body { margin: 0; background: #0b0f14; }
+  main { width: 868px; margin: 0 auto; padding: 40px 0; display: grid; grid-template-columns: repeat(4, 217px); }
+  a { display: block; position: relative; height: 289px; overflow: hidden; }
+  video { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style>
+</head>
+<body>
+<main></main>
+<script type="module">
+  // Same nesting as the real page: a bare <video> inside a link to the post, no <article>, muted, one tile playing.
+  import { POSTS } from '/mock-data.mjs';
+  const vids = POSTS.filter((p) => p.kind === 'video');
+  for (let i = 0; i < 12; i++) {
+    const p = vids[i % vids.length], a = document.createElement('a'); a.href = `/p/${p.code}/`;
+    a.innerHTML = `<div><div><video src="/media/${p.media}" muted loop playsinline preload="metadata"></video></div></div>`;
+    document.querySelector('main').append(a);
+  }
+  document.querySelector('video').play().catch(() => {});
+</script>
+<script src="/shim.js"></script>
+<script src="/ext/injected.js"></script>
+<script src="/ext/content.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon32.png" width="22" height="22" alt="">
+    <h1>Scrub</h1>
+    <span class="sub" id="ver">for Instagram</span>
+  </header>
+
+  <section class="status" id="status"><span id="statusText">Checking this tab…</span> <button id="copyDiag" hidden>Copy details</button></section>
+
+  <section class="rows">
+    <label class="row"><span>Video controls <small>seek, skip, speed</small></span><input type="checkbox" data-key="controls"><i></i></label>
+    <label class="row"><span>Date &amp; caption card</span><input type="checkbox" data-key="info"><i></i></label>
+    <label class="row"><span>Keyboard shortcuts</span><input type="checkbox" data-key="keys"><i></i></label>
+  </section>
+
+  <section>
+    <div class="label">Card position</div>
+    <div class="seg" data-seg="infoMode">
+      <button data-v="auto">Auto</button><button data-v="side">Beside</button><button data-v="overlay">On video</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="label">Card shows</div>
+    <div class="seg" data-seg="infoShow">
+      <button data-v="always">Always</button><button data-v="hover">Only on hover</button>
+    </div>
+  </section>
+
+  <section class="rows">
+    <label class="row"><span>Minimise the card <small>shrinks to a small pill, click it to expand</small></span><input type="checkbox" data-key="infoMin"><i></i></label>
+  </section>
+
+  <section>
+    <div class="label">Skip buttons (seconds)</div>
+    <div class="seg" data-seg="skip" data-num>
+      <button data-v="5">5</button><button data-v="10">10</button><button data-v="15">15</button><button data-v="30">30</button>
+    </div>
+  </section>
+
+  <section class="rows">
+    <label class="row"><span>Remember speed</span><input type="checkbox" data-key="rememberSpeed"><i></i></label>
+    <label class="row"><span>Remember volume</span><input type="checkbox" data-key="rememberVolume"><i></i></label>
+    <label class="row"><span>Start videos with sound</span><input type="checkbox" data-key="autoUnmute"><i></i></label>
+    <label class="row"><span>Auto-next when a video loops</span><input type="checkbox" data-key="autoNext"><i></i></label>
+    <label class="row"><span>Hide sponsored posts</span><input type="checkbox" data-key="hideSponsored"><i></i></label>
+    <label class="row"><span>Look up missing dates &amp; captions <small>asks Instagram, max 1/sec</small></span><input type="checkbox" data-key="lookups"><i></i></label>
+  </section>
+
+  <footer>
+    <div><kbd>J</kbd> <kbd>L</kbd> skip · <kbd>K</kbd> play · <kbd>&lt;</kbd> <kbd>&gt;</kbd> speed · <kbd>,</kbd> <kbd>.</kbd> frame</div>
+    <div><kbd>0</kbd>–<kbd>9</kbd> jump · <kbd>M</kbd> mute · <kbd>P</kbd> pip · <kbd>I</kbd> minimise card · <kbd>⇧←</kbd> <kbd>⇧→</kbd> ±5s</div>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>
