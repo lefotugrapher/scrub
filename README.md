@@ -1,92 +1,108 @@
-# Scrub — Instagram video controls and post info
+<p align="center"><img src="docs/banner.png" alt="Scrub: the buttons Instagram forgot to add" width="820"></p>
 
-Chrome / Comet / any Chromium browser extension (Manifest V3). Personal tool, not for the web store.
+<p align="center">Skip through videos, speed them up, pick the quality, dislike posts and hide feed ads on instagram.com.<br>Free, for your computer's browser.</p>
 
-![The bar and the post card on a video](docs/hover-bar.png)
+<p align="center"><a href="https://github.com/lefotugrapher/scrub/releases/latest/download/scrub.zip"><img src="docs/download.png" alt="Download Scrub" width="280"></a></p>
 
-*Hover a video: seek, skip, speed, sound, picture-in-picture and save frame in one row, beside Instagram's own mute button. The date and caption card sits next to the post.*
+<p align="center"><sub>Chrome · Comet · Edge · Brave · Arc &nbsp;|&nbsp; not Safari, Firefox or phones</sub></p>
 
-| ![Dislike sent](docs/dislike.png) | ![Dislike on someone you follow](docs/dislike-following.png) |
+## Install in 3 steps
+
+**1. [Download Scrub](https://github.com/lefotugrapher/scrub/releases/latest/download/scrub.zip) and unzip it.** You get a folder called `scrub`. Keep it somewhere safe, like Documents, because Scrub stops working if you delete it.
+
+**2. Open your extensions page and turn on Developer mode.** Copy this into your address bar:
+
+```
+chrome://extensions
+```
+
+<img src="docs/step-2.png" alt="The Developer mode switch is at the top right of the extensions page" width="520">
+
+**3. Drag the `scrub` folder onto that page.** Or press **Load unpacked** and choose the folder.
+
+<img src="docs/step-3.png" alt="Dropping the scrub folder onto the extensions page" width="520">
+
+**Done.** Open [Instagram](https://www.instagram.com/), refresh, and move your mouse over a video.
+
+## See it work
+
+<p align="center"><img src="docs/demo.gif" alt="Skipping ahead, switching to 2x speed and disliking a post" width="760"></p>
+
+## What you get
+
+| Feature | What it does |
 | --- | --- |
-| Dislike tells Instagram you're not interested | On people you follow, it says so |
+| **Skip and seek** | Drag through any video, or jump back and forward |
+| **Speed** | 0.25× to 3×, remembered for the next video |
+| **Quality** | Auto, Best or Data saver. Refresh after changing it |
+| **Dislike** | Presses Instagram's own "Not interested" (not for people you follow) |
+| **No feed ads** | Hides ads as you scroll (not in stories or Reels) |
+| **Save a frame** | Keep any moment of a video as a picture |
+| **Pop-out video** | Keep watching while you do something else |
+| **Post details** | Exact date and time, plus copy caption and copy link |
 
-| Speed and quality menu | Narrow video | Explore grid, left alone |
-| --- | --- | --- |
-| <img src="docs/speed-menu.png" width="300" alt="Speed and quality menu open"> | <img src="docs/narrow.png" width="190" alt="Shorter bar on a narrow video"> | <img src="docs/explore-grid.png" width="340" alt="Preview tiles without any bars"> |
+Click the Scrub icon in your browser to change settings or turn parts off.
 
-Photos are from the demo feed in this repo, not real accounts. `test/readme-photos.mjs` retakes them.
+<details>
+<summary><b>Keyboard shortcuts</b></summary>
+<br>
 
-## Install
+| Key | Does |
+| --- | --- |
+| `J` `L` | Skip back, skip forward |
+| `K` | Play or pause |
+| `<` `>` | Slower, faster |
+| `,` `.` | One frame back, one frame forward |
+| `0` to `9` | Jump to that part of the video |
+| `M` | Mute |
+| `D` | Dislike |
+| `P` | Pop-out video |
+| `I` | Shrink or open the post details |
 
-**[Open the install guide](https://lefotugrapher.github.io/scrub/)**: download, turn on Developer mode, drag the folder in.
-Works in Chrome, Comet, Edge, Brave and other Chromium browsers. Scrub says when a new version is out.
+</details>
 
-From source: load the `extension` folder with **Load unpacked** on `chrome://extensions`.
+## Questions
 
-## What it does
+<details>
+<summary><b>How do I update it?</b></summary>
+<br>
 
-**Video controls** (hover a video, or pause it): seek bar with hover time and drag-scrubbing, skip back/forward
-(5/10/15/30 s), play/pause, speed 0.25×–3×, volume, picture-in-picture, save current frame as PNG.
-It is one 32px row that sits beside Instagram's own mute button, never over it. On narrow videos the skip buttons hide
-(use `J` / `L`) and picture-in-picture / save frame move into the speed menu.
-Mute presses Instagram's own button, because Instagram undoes a direct change to the video a few seconds later.
-A bar only shows on a video you can actually see; one that never started waits for a hover.
-When a side panel (notifications, search) slides over it, the bar hides until the panel closes.
-A thin progress line shows at the bottom of a playing video when the bar is hidden.
-Speed and volume carry over to every video you scroll to.
+Scrub tells you when there's a new version. [Download it](https://github.com/lefotugrapher/scrub/releases/latest/download/scrub.zip), replace your old `scrub` folder with the new one, click the Scrub icon and press **Reload Scrub**. Then refresh Instagram. Your settings are kept.
 
-**Quality** (in the speed menu, and in options): Auto, Best or Data saver (480p). It removes the other versions from
-Instagram's own list before its player reads it, so it applies to videos loaded afterwards: refresh for ones already on
-the page. It cannot go above what Instagram has for that video.
+</details>
 
-**Dislike** (thumbs-down beside Save, or above Like on Reels, or `D`): presses Instagram's own "Not interested" for that
-post. Instagram does not offer that for people you follow, so there a pop-up says it doesn't work. It needs Instagram in
-English, it is only ever sent when you click, and it can't be taken back from Scrub.
+<details>
+<summary><b>I installed it but nothing shows up</b></summary>
+<br>
 
-**Date and caption card** on every post in the feed, reels and the post pop-up: author, exact date and time,
-"2h ago", plays / likes / comments, location, full caption (hashtags highlighted, `. . .` spam lines collapsed),
-copy-caption and copy-link buttons. The `–` button shrinks it to a small pill (click the pill to expand; remembered). In options, "Card shows → Only on hover" makes it appear only while the pointer is over the post. The card sits beside the post when the window is wide enough, and on top of the
-bottom of the video when it is not. Inside the post pop-up it shows the date only, because Instagram already shows
-the caption there.
+Refresh the Instagram tab, then move your mouse over a video. If it's still missing, click the Scrub icon: it says whether Scrub is running on that tab. Still stuck? [Tell me what happened](https://github.com/lefotugrapher/scrub/issues/new).
 
-**Keyboard** (when the pointer is over a video, otherwise the video you are looking at):
-`J` / `L` skip back / forward · `Shift+←` / `Shift+→` ±5 s · `K` play/pause · `<` `>` (or `[` `]`) speed ·
-`,` `.` previous / next frame · `0`–`9` jump to 0–90 % · `M` mute · `P` picture-in-picture · `I` minimise / expand the card.
+</details>
 
-**Options** (toolbar icon): turn parts off, card position, skip length, remember speed / volume, start with sound,
-auto-next when a video loops (scrolls to the next post), block ads in the feed (on by default; ads in stories and Reels are not covered), look up missing dates and captions.
+<details>
+<summary><b>Why does dislike say it doesn't work?</b></summary>
+<br>
 
-Stories, and the preview tiles on explore, search and profile grids, are left alone.
+Instagram doesn't offer "Not interested" on posts from people you follow, so Scrub can't press it there. It also needs Instagram set to English. A dislike can't be undone from Scrub.
 
-## How it gets the data
+</details>
 
-`injected.js` runs in the page and reads the JSON Instagram already downloads for the feed (fetch / XHR responses and
-the JSON embedded in the page). Nothing extra is requested for those. If a post's caption never came through, it asks
-Instagram's own `/api/v1/media/<id>/info/` endpoint, same-origin with your session, at most one request per second, and
-backs off for 10 minutes on a 401/403/429. Turn that off with "Look up missing dates & captions".
-The only other requests go to GitHub, at most once a day each, and either can be turned off in the settings:
+<details>
+<summary><b>Why Developer mode? Is that normal?</b></summary>
+<br>
 
-- the newest version number ("Tell me about new versions");
-- a tiny file, `active.txt`, whose public download total is how active installs are counted ("Count me as an active
-  user"). No id, account, version or anything about you is sent. As with any website, GitHub sees the request's IP address;
-  this project only ever sees the total. The daily figures are on the `stats` branch.
+Browsers ask for it when an extension isn't from the Chrome Web Store. Your browser may remind you about it when it starts. All of Scrub's code is here for anyone to read.
 
-## Release
+</details>
 
-1. Raise `version` in `extension/manifest.json` and push.
-2. `scripts/package.sh`
-3. `gh release create v<version> dist/scrub.zip dist/active.txt` (the tag must be `v` plus that version; keep both file names).
+<details>
+<summary><b>What does it send?</b></summary>
+<br>
 
-## Develop / test
+Nothing about you. Once a day it asks GitHub for the newest version number, and downloads a tiny file so I can count how many people use Scrub. I only see a total: no names, accounts or IDs. You can turn both off by clicking the Scrub icon. To fill in a missing date or caption, it asks Instagram itself.
 
-```
-node demo/server.mjs                # fake Instagram feed on http://localhost:7610 with the scripts loaded directly
-PLAYWRIGHT_CORE=/path/to/playwright-core node test/run.mjs   # drives the real unpacked extension in Chrome for Testing
-```
+</details>
 
-`test/run.mjs` serves the fake feed as `https://www.instagram.com/` so the manifest's match patterns apply (119 checks, four parts in parallel;
-`node test/run.mjs 3` runs one part).
-`test/real-mute-probe.mjs` checks mute and bar placement on a real public post, logged out.
-`test/real-site-smoke.mjs` loads the real instagram.com login page with the extension to confirm the hook breaks nothing.
+---
 
-Not verified: the installed extension in a logged-in session (page structure and mute behaviour were checked there by hand, 21 Dec 2026).
+<p align="center"><sub><a href="https://lefotugrapher.github.io/scrub/">Install page to share</a> · <a href="DEVELOPING.md">How it works, for developers</a> · Not made by or connected to Instagram</sub></p>
